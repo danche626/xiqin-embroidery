@@ -8,6 +8,9 @@ IMG_DIR = DIR / 'images'
 def img_b64(filename):
     return 'data:image/jpeg;base64,' + base64.b64encode((IMG_DIR / filename).read_bytes()).decode()
 
+def img_b64_path(filepath):
+    return 'data:image/jpeg;base64,' + base64.b64encode(pathlib.Path(filepath).read_bytes()).decode()
+
 PATTERNS = [
     dict(file='p01.jpg', name='鸢尾花纹', latin='Iris Pattern',
          desc='鸢尾，古称紫鸢、蝴蝶花，因花瓣形似鸢鸟尾羽而得名。整幅纹样以细腻的线条勾勒出鸢尾花盛开的姿态，花形优雅如蝶翩飞，茎叶挺拔清秀，展现出西秦刺绣对自然植物的精准观察与艺术提炼。',
@@ -71,11 +74,127 @@ PATTERNS = [
          style='对角斜向构图，枝条呈弧形延伸，两朵小花一上一下，疏密有致。线条轻柔，不作繁复点缀，以简胜繁，体现了"少即是多"的东方审美哲学。'),
 ]
 
-def build_js_data():
-    lines = ['const cats=[']
-    lines.append("{name:'植物纹样',patterns:[")
-    for p in PATTERNS:
-        b64 = img_b64(p['file'])
+# ── 动物纹样 ──
+ANIMALS = [
+    dict(path=str(DIR / '动物纹样' / '微信图片_2026-04-23_174219_859.jpg'),
+         name='凤鸟纹', latin='Phoenix Bird Pattern',
+         desc='此纹以凤鸟为主体，凤首高昂，翎羽舒展，尾翼飘逸如流云。凤鸟造型融合了孔雀、锦鸡等多种禽鸟特征，经民间艺人高度概括与美化，形成了独具西秦风格的凤鸟形象，线条流畅有力，装饰性极强。',
+         symbol='凤凰为百鸟之王，象征祥瑞、高贵与美好。在民间婚嫁中，凤鸟纹寓意"龙凤呈祥"、"凤求凰"，是新娘嫁衣上最常见的吉祥纹样，寄托了对婚姻美满、家庭和睦的美好祝愿。',
+         usage=['嫁衣刺绣','喜庆绣品','枕顶装饰','礼仪服饰'],
+         style='凤鸟居中，头部朝上，双翅展开，尾羽向下飘垂。整体呈纵向构图，线条圆润流畅，羽毛纹理精细，兼具写实与装饰之美。'),
+    dict(path=str(DIR / '动物纹样' / '微信图片_20260423174251.jpg'),
+         name='蝶恋花纹', latin='Butterfly and Flower Pattern',
+         desc='蝴蝶翩翩起舞于花丛之间，双翅对称展开，翅面装饰有精美的圆点与线条纹理。花枝穿插其间，花朵盛开，叶片舒展，蝶与花相映成趣，构成一幅生机盎然的春日图景，是西秦刺绣中极受欢迎的动物纹样。',
+         symbol='蝴蝶谐音"福叠"，寓意福气叠至、好运连连。蝶恋花象征爱情甜蜜、情意绵绵，也寓意春回大地、万物复苏。在民间绣品中常用于表达对幸福生活的向往与追求。',
+         usage=['荷包香囊','儿童服饰','枕套绣品','春季装饰'],
+         style='蝴蝶与花卉穿插组合，构图活泼灵动。蝴蝶翅膀对称精细，花枝自然弯曲，整体疏密有致，动静结合，体现出民间刺绣的生活情趣。'),
+]
+
+# ── 吉祥纹样 ──
+LUCKY = [
+    dict(path=str(DIR / '吉祥纹样' / '微信图片_20260423174403.jpg'),
+         name='如意云纹', latin='Ruyi Cloud Pattern',
+         desc='此纹以如意头为核心元素，周围环绕祥云纹饰，云气缭绕，层层叠叠。如意头造型圆润饱满，云纹舒卷自如，整体构图既庄重典雅又灵动飘逸，是西秦刺绣中最具代表性的吉祥纹样之一。',
+         symbol='如意象征万事如意、心想事成。祥云代表祥瑞之气、天降福泽。二者结合寓意"祥云如意、福运绵长"，在民间广泛用于祈福纳祥的各类绣品之中。',
+         usage=['祈福绣品','节庆装饰','寿礼贺品','传统配饰'],
+         style='如意头居中，云纹向四周舒展，构图对称均衡。线条圆润流畅，装饰层次丰富，整体呈现出祥和安宁的视觉效果。'),
+    dict(path=str(DIR / '吉祥纹样' / '微信图片_20260423174417.jpg'),
+         name='福寿双全纹', latin='Fortune and Longevity Pattern',
+         desc='此纹将"福"字与寿桃巧妙结合，辅以蝙蝠、祥云等吉祥元素，构图丰满而不杂乱。蝙蝠展翅环绕，寿桃圆润饱满，整体纹样层次分明，寓意深远，是西秦刺绣中常见的祝寿题材。',
+         symbol='蝙蝠谐音"福"，寿桃象征长寿，二者合一即"福寿双全"。此纹寄托了民间对长辈健康长寿、福气满堂的真挚祝愿，是寿庆场合最受欢迎的纹样之一。',
+         usage=['寿礼绣品','祝寿挂件','老人服饰','节庆贺礼'],
+         style='中心对称构图，蝙蝠与寿桃交替排列，祥云穿插其间。线条精细，装饰元素丰富，整体呈圆形或方形适合框架，庄重喜庆。'),
+    dict(path=str(DIR / '吉祥纹样' / '微信图片_20260423174420.jpg'),
+         name='连年有余纹', latin='Abundance Year After Year',
+         desc='此纹以莲花与鱼为主要元素，莲花盛开，荷叶舒展，鲤鱼跃于莲间，水波荡漾。整体构图生动活泼，充满水乡田园气息，是民间最为喜闻乐见的吉祥图案之一。',
+         symbol='"莲"谐音"连"，"鱼"谐音"余"，合为"连年有余"，寓意年年富足、生活美满。鲤鱼跃龙门更有功成名就之意，整体表达了对富裕安康生活的美好期盼。',
+         usage=['年节绣品','厨房装饰','儿童肚兜','喜庆礼品'],
+         style='莲花居上，鲤鱼居下，水波纹为底，构图上下呼应。线条圆润活泼，鱼身鳞片精细，莲瓣层次分明，整体充满生活气息。'),
+    dict(path=str(DIR / '吉祥纹样' / '微信图片_20260423174424.jpg'),
+         name='五福捧寿纹', latin='Five Blessings Around Longevity',
+         desc='五只蝙蝠环绕中央寿字，形成圆形构图。蝙蝠造型各异，翅膀舒展，姿态灵动。中央寿字以篆书变体呈现，笔画圆润，与蝙蝠纹样浑然一体，是中国传统吉祥纹样的经典之作。',
+         symbol='五蝠即"五福"——寿、富、康宁、攸好德、考终命。五福环绕寿字，寓意五福临门、福寿康宁，是民间祝寿场合最隆重的吉祥纹样。',
+         usage=['寿礼绣品','寿衣装饰','祝寿壁挂','传统礼服'],
+         style='严格中心对称，五蝠均匀分布于寿字四周，形成圆形或方形框架。线条精密，蝙蝠翅膀纹理丰富，寿字笔画装饰化处理，整体庄重华美。'),
+    dict(path=str(DIR / '吉祥纹样' / '微信图片_20260423174428.jpg'),
+         name='喜上眉梢纹', latin='Magpie on Plum Branch',
+         desc='喜鹊栖于梅枝之上，回首顾盼，姿态生动。梅花绽放，花瓣精致，枝干遒劲。喜鹊羽毛纹理细腻，尾羽飘逸，与梅花相映成趣，构成一幅充满喜庆气息的画面。',
+         symbol='喜鹊为报喜之鸟，梅花谐音"眉"，合为"喜上眉梢"，寓意喜事临门、好运将至。此纹在民间婚嫁、乔迁、升迁等喜庆场合广泛使用，是最受欢迎的吉祥纹样之一。',
+         usage=['婚嫁绣品','乔迁贺礼','喜庆装饰','服饰点缀'],
+         style='梅枝斜出，喜鹊立于枝头，构图疏朗有致。鸟身写实精细，梅花点缀其间，动静结合，整体清新雅致又不失喜庆。'),
+    dict(path=str(DIR / '吉祥纹样' / '微信图片_20260423174432.jpg'),
+         name='龙凤呈祥纹', latin='Dragon and Phoenix Auspicious',
+         desc='龙与凤相对而舞，龙身矫健蜿蜒，凤翼华美舒展，二者之间以祥云、火珠相连。整体构图气势恢宏，线条繁复精美，是西秦刺绣中工艺难度最高、寓意最为隆重的吉祥纹样。',
+         symbol='龙为阳，凤为阴，龙凤合一象征阴阳和谐、天地交泰。在婚嫁中寓意夫妻和美、百年好合；在节庆中象征国泰民安、天下太平，是中华民族最崇高的吉祥图腾。',
+         usage=['婚嫁大礼','节庆盛装','庙宇装饰','收藏绣品'],
+         style='龙凤对称分布，中间以宝珠或祥云为轴心。龙身蜿蜒有力，凤翼舒展华美，祥云穿插其间，构图饱满繁复，体现出最高等级的民间刺绣工艺。'),
+]
+
+# ── 几何文字纹样 ──
+GEOMETRY = [
+    dict(path=str(DIR / '几何:文字纹样' / '微信图片_20260423174440.jpg'),
+         name='万字锦纹', latin='Wan Character Brocade',
+         desc='以"卍"字为基本单元，通过连续重复与旋转排列，形成绵延不断的锦地纹样。线条横平竖直，转折方正有力，整体如织锦般规整精美，是中国传统几何纹样中最具代表性的图案之一。',
+         symbol='"卍"字源于佛教，象征吉祥万德。连续排列的万字纹寓意"万寿无疆"、"万福万寿"，绵延不断的结构象征福泽绵长、永无止境。',
+         usage=['锦缎底纹','服饰边饰','礼仪绣品','宗教用品'],
+         style='严格几何排列，以"卍"字为单元四方连续展开。线条均匀规整，转角方正，整体呈现出秩序之美与韵律之美。'),
+    dict(path=str(DIR / '几何:文字纹样' / '微信图片_20260423174455.jpg'),
+         name='回纹边饰', latin='Greek Key Border',
+         desc='回纹以连续回旋的线条构成，形如"回"字，首尾相连，绵延不断。此纹常作为边饰出现在绣品的边缘或分隔带上，线条简洁有力，节奏感强，是中国最古老的几何装饰纹样之一。',
+         symbol='回纹象征"富贵不断头"，连绵回旋的线条寓意绵延不绝、循环往复。在民间寓意子孙延续、福运不断，是最常见的吉祥边饰纹样。',
+         usage=['服饰边饰','绣品镶边','器物装饰','建筑纹饰'],
+         style='单线或双线连续回旋，形成规则的几何带状图案。线条粗细均匀，转折方正，节奏明快，适合作为主纹的边框装饰。'),
+    dict(path=str(DIR / '几何:文字纹样' / '微信图片_20260423174500.jpg'),
+         name='盘长结纹', latin='Endless Knot Pattern',
+         desc='盘长结以一根线绳反复穿插盘绕而成，无始无终，环环相扣。线条交叉处层次分明，整体造型方正中见圆润，是佛教八宝之一，也是中国结艺术的核心纹样。',
+         symbol='盘长结无头无尾，象征回环贯彻、永无终止。在佛教中代表佛法无边、因果轮回；在民间寓意长命百岁、相依相随、永结同心。',
+         usage=['宗教绣品','婚嫁装饰','传统配饰','挂件饰品'],
+         style='中心对称，线绳交叉穿插形成方形或菱形框架。线条粗细一致，交叉处有明确的上下关系，整体规整而富有立体感。'),
+    dict(path=str(DIR / '几何:文字纹样' / '微信图片_20260423174504.jpg'),
+         name='双喜字纹', latin='Double Happiness Character',
+         desc='双喜字以两个"喜"字并列组合而成，笔画经过装饰化处理，横竖撇捺均匀对称，整体方正端庄。字体周围常辅以花卉、祥云等装饰元素，使文字纹样更加丰富华美。',
+         symbol='双喜字是中国婚嫁文化的核心符号，象征好事成双、喜上加喜。在婚礼中无处不在，寄托了对新人百年好合、双喜临门的美好祝福。',
+         usage=['婚嫁绣品','喜庆装饰','新房布置','礼仪用品'],
+         style='严格左右对称，双喜字居中，笔画粗细均匀，转折方正。常以红色为主色调，周围辅以对称的装饰纹样，整体喜庆庄重。'),
+    dict(path=str(DIR / '几何:文字纹样' / '微信图片_20260423174513.jpg'),
+         name='八角星纹', latin='Octagonal Star Pattern',
+         desc='以八角星为基本单元，通过旋转与镜像排列形成连续图案。每个八角星由多条直线交叉构成，内部形成丰富的几何分割，整体如万花筒般精美繁复，展现了民间艺人对几何美学的深刻理解。',
+         symbol='八角星象征八方来财、四面八方皆吉祥。在民间寓意光芒四射、前途光明，连续排列更有繁荣昌盛、兴旺发达之意。',
+         usage=['枕顶装饰','鞋垫绣品','民俗挂件','传统服饰'],
+         style='几何对称排列，八角星为核心单元，四方连续展开。线条精确规整，内部分割丰富，整体呈现出数学之美与装饰之美的完美结合。'),
+    dict(path=str(DIR / '几何:文字纹样' / '微信图片_20260423174517.jpg'),
+         name='寿字团花纹', latin='Longevity Character Medallion',
+         desc='以篆书"寿"字为核心，外围以圆形花卉纹样环绕，形成团花造型。寿字笔画经过高度装饰化处理，与花卉纹样融为一体，既是文字又是图案，体现了中国传统纹样文字与图形合一的独特审美。',
+         symbol='寿字象征长寿延年，团花形式寓意圆满完美。寿字团花纹是祝寿场合最常见的纹样，寄托了对长辈健康长寿、福寿圆满的美好祝愿。',
+         usage=['寿礼绣品','老人服饰','祝寿壁挂','传统礼品'],
+         style='圆形构图，寿字居中，花卉纹样环绕四周。整体呈中心对称，线条精细，装饰层次丰富，兼具文字的意义与图案的美感。'),
+]
+
+# ── 人物纹样 ──
+FIGURES = [
+    dict(path=str(DIR / '人物纹样' / '微信图片_20260423174300.jpg'),
+         name='仕女簪花纹', latin='Court Lady with Hairpin Flower',
+         desc='仕女身着华服，发髻高挽，簪花点缀其间，手持团扇或花枝，姿态端庄优雅。衣裙纹饰精细，飘带灵动，面部表情含蓄温婉，整体造型融合了唐宋仕女画的审美风格与关中民间的质朴气息。',
+         symbol='仕女纹样象征女性之美与才德兼备。簪花寓意花好月圆、容颜如花。在民间绣品中，仕女纹常用于表达对女性美好品德的赞颂与对幸福生活的向往。',
+         usage=['闺房绣品','嫁衣装饰','屏风挂件','收藏绣品'],
+         style='人物居中，衣饰线条流畅，面部刻画细腻。整体构图注重人物比例与姿态的优美，衣纹飘逸，装饰细节丰富，体现出较高的人物造型能力。'),
+    dict(path=str(DIR / '人物纹样' / '微信图片_20260423174348.jpg'),
+         name='童子戏莲纹', latin='Boy Playing with Lotus',
+         desc='胖娃娃骑坐于莲花之上，手持莲蓬或荷叶，笑容天真烂漫。莲花硕大，荷叶舒展，水波荡漾，童子体态圆润可爱，动作活泼自然，充满了民间艺术特有的稚拙之美与生活情趣。',
+         symbol='童子象征子嗣兴旺，莲花谐音"连"，莲蓬多子寓意"连生贵子"。童子戏莲纹是民间求子祈福的经典纹样，寄托了对多子多福、子孙满堂的热切期盼。',
+         usage=['儿童服饰','肚兜绣品','婚嫁礼品','民俗摆件'],
+         style='童子居中，莲花为座，荷叶环绕。人物造型圆润夸张，面部喜庆，动态感强。线条粗犷有力，色彩对比鲜明，充满民间艺术的质朴与热情。'),
+    dict(path=str(DIR / '人物纹样' / '微信图片_20260423174353.jpg'),
+         name='福禄寿三星纹', latin='Three Star Gods Pattern',
+         desc='福星、禄星、寿星三位神仙并立，各持法器：福星手捧如意，禄星怀抱婴儿，寿星手持寿桃、拄龙头拐杖。三星面容慈祥，衣饰华美，祥云缭绕脚下，整体构图庄重而不失亲和。',
+         symbol='福禄寿三星分别象征幸福、功名利禄与长寿，合称"三星高照"，是中国民间最隆重的祝福。三星齐聚寓意福禄寿三全，人生圆满，是寿庆与节庆场合的至高吉祥纹样。',
+         usage=['寿礼绣品','节庆壁挂','庙宇装饰','传统年画绣'],
+         style='三人并立，居中对称或略有错落。人物造型端庄，面部慈祥，衣饰纹理精细。整体构图饱满，装饰元素丰富，体现出民间对神仙形象的理想化塑造。'),
+]
+
+def _emit_patterns(lines, patterns, use_path=False):
+    for p in patterns:
+        b64 = img_b64_path(p['path']) if use_path else img_b64(p['file'])
         usage_js = ','.join(f"'{u}'" for u in p['usage'])
         lines.append(f"{{file:'{b64}',")
         lines.append(f"name:'{p['name']}',latin:'{p['latin']}',")
@@ -83,9 +202,29 @@ def build_js_data():
         lines.append(f"symbol:'{p['symbol']}',")
         lines.append(f"usage:[{usage_js}],")
         lines.append(f"style:'{p['style']}'}},")
+
+def build_js_data():
+    lines = ['const cats=[']
+    # 植物纹样
+    lines.append("{name:'植物纹样',patterns:[")
+    _emit_patterns(lines, PATTERNS, use_path=False)
     lines.append(']},')
-    for cat in ['动物纹样','人物纹样','几何文字纹样','吉祥组合纹样']:
-        lines.append(f"{{name:'{cat}',patterns:[]}},")
+    # 动物纹样
+    lines.append("{name:'动物纹样',patterns:[")
+    _emit_patterns(lines, ANIMALS, use_path=True)
+    lines.append(']},')
+    # 人物纹样
+    lines.append("{name:'人物纹样',patterns:[")
+    _emit_patterns(lines, FIGURES, use_path=True)
+    lines.append(']},')
+    # 几何文字纹样
+    lines.append("{name:'几何文字纹样',patterns:[")
+    _emit_patterns(lines, GEOMETRY, use_path=True)
+    lines.append(']},')
+    # 吉祥组合纹样
+    lines.append("{name:'吉祥组合纹样',patterns:[")
+    _emit_patterns(lines, LUCKY, use_path=True)
+    lines.append(']},')
     lines.append('];')
     return '\n'.join(lines)
 
@@ -187,16 +326,16 @@ BODY_HTML = """<header>
       <span class="cat-num">壹</span><span class="cat-name">植物纹样</span><span class="cat-count">12</span>
     </div>
     <div class="category-item" onclick="selectCat(1)">
-      <span class="cat-num">贰</span><span class="cat-name">动物纹样</span><span class="coming-soon">即将更新</span>
+      <span class="cat-num">贰</span><span class="cat-name">动物纹样</span><span class="cat-count">2</span>
     </div>
     <div class="category-item" onclick="selectCat(2)">
-      <span class="cat-num">叁</span><span class="cat-name">人物纹样</span><span class="coming-soon">即将更新</span>
+      <span class="cat-num">叁</span><span class="cat-name">人物纹样</span><span class="cat-count">3</span>
     </div>
     <div class="category-item" onclick="selectCat(3)">
-      <span class="cat-num">肆</span><span class="cat-name">几何文字纹样</span><span class="coming-soon">即将更新</span>
+      <span class="cat-num">肆</span><span class="cat-name">几何文字纹样</span><span class="cat-count">6</span>
     </div>
     <div class="category-item" onclick="selectCat(4)">
-      <span class="cat-num">伍</span><span class="cat-name">吉祥组合纹样</span><span class="coming-soon">即将更新</span>
+      <span class="cat-num">伍</span><span class="cat-name">吉祥组合纹样</span><span class="cat-count">6</span>
     </div>
     <button class="qr-btn" onclick="showQR()">扫码分享 · 二维码</button>
   </aside>
@@ -360,8 +499,9 @@ def build():
     out = DIR / 'index.html'
     out.write_text(html, encoding='utf-8')
     size_kb = out.stat().st_size / 1024
+    total = len(PATTERNS) + len(ANIMALS) + len(FIGURES) + len(GEOMETRY) + len(LUCKY)
     print(f'已生成 index.html ({size_kb:.0f} KB)')
-    print(f'包含 {len(PATTERNS)} 张内嵌图片')
+    print(f'包含 {total} 张内嵌图片（植物{len(PATTERNS)} 动物{len(ANIMALS)} 人物{len(FIGURES)} 几何文字{len(GEOMETRY)} 吉祥{len(LUCKY)}）')
 
 if __name__ == '__main__':
     build()
